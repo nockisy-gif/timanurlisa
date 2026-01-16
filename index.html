@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тима Нурлиса</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+body {
+    margin: 0;
+    font-family: 'Press Start 2P', cursive;
+    background: #1e1e2f;
+    color: #fff;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+}
+header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 100;
+    text-align: center;
+    padding: 20px;
+    background: rgba(0,0,0,0.8);
+    box-shadow: 0 0 15px #ff00ff;
+}
+header h1 { margin: 0; }
+header p { margin: 5px 0 0 0; font-size: 12px; }
+header .subheader { font-size: 14px; color: #ff66ff; margin-top: 5px; }
+.content {
+    margin-top: 140px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+}
+.side-bg-left, .side-bg-right {
+    position: fixed;
+    top: 140px;
+    width: 120px;
+    height: calc(100% - 140px);
+    background-size: cover;
+    background-position: center;
+    opacity: 0.15;
+    z-index: 0;
+}
+.side-bg-left { left: 0; background-image: url('https://i.imgur.com/vL3U0LN.jpg'); }
+.side-bg-right { right: 0; background-image: url('https://i.imgur.com/3b9rV6M.jpg'); }
+.gallery {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
+    width: 80%;
+    z-index: 1;
+}
+.card {
+    border: 3px solid #ff00ff;
+    border-radius: 15px;
+    overflow: hidden;
+    width: 220px;
+    background: rgba(0,0,0,0.5);
+    transform: translateY(20px);
+    opacity: 0;
+    transition: transform 0.5s ease, opacity 0.5s ease, box-shadow 0.3s;
+    position: relative;
+}
+.card img, .card video {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+}
+.card .info { padding: 10px; font-size: 12px; word-break: break-word; }
+.card .codeLabel { position: absolute; top: 5px; left: 5px; background: rgba(255,0,255,0.8); padding: 2px 5px; font-size: 10px; border-radius: 5px; }
+.card.show { transform: translateY(0); opacity: 1; }
+.card:hover { transform: scale(1.05); box-shadow: 0 0 20px #ff00ff; }
+input, textarea { margin-top: 10px; padding: 10px; border-radius: 10px; border: none; width: 90%; display: block; }
+button { margin-top: 10px; padding: 10px 20px; border-radius: 10px; border: none; background: #ff00ff; color: #222; cursor: pointer; font-weight: bold; transition: 0.3s; }
+button:hover { background: #ff66ff; }
+#deleteForm {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0,0,0,0.9);
+    padding: 20px;
+    border-radius: 15px;
+    display: none;
+    z-index: 200;
+    text-align: center;
+    box-shadow: 0 0 20px #ff00ff;
+}
+#deleteBtn { display: none; margin-top: 10px; }
+@media(max-width:800px) {
+    .side-bg-left, .side-bg-right { display: none; }
+    .card { width: 150px; }
+    .card img, .card video { height: 120px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Тима Нурлиса</h1>
+    <p>Добавляй фотки, видео и характеристики 😎</p>
+    <div class="subheader">Нарынблядские, Джалапский и Колтук</div>
+</header>
+
+<div class="side-bg-left"></div>
+<div class="side-bg-right"></div>
+
+<div class="content">
+    <h2 style="text-align:center;">Галерея Тима Нурлиса</h2>
+
+    <div class="gallery" id="homeGallery"></div>
+
+    <h3 id="addPhotoText" style="cursor:pointer;">Добавить фотку</h3>
+
+    <input type="text" id="mediaCode" placeholder="Уникальный код">
+    <input type="file" id="mediaInput" accept="image/*,video/mp4,video/webm,video/ogg">
+    <textarea id="mediaDesc" placeholder="Характеристики / шутка / описание"></textarea>
+    <button onclick="addMedia()">Добавить</button>
+
+    <button id="deleteBtn" onclick="showDeleteForm()">Удалить по коду</button>
+</div>
+
+<div id="deleteForm">
+    <h3>Удалить по коду</h3>
+    <input type="text" id="deleteCode" placeholder="Введите код">
+    <button onclick="deleteMedia()">Удалить</button>
+</div>
+
+<script>
+let clickCount = 0;
+const addText = document.getElementById('addPhotoText');
+const deleteBtn = document.getElementById('deleteBtn');
+
+addText.addEventListener('click', () => {
+    clickCount++;
+    
+    if(clickCount === 5){
+        deleteBtn.style.display = 'block';
+    }
+    
+    if(clickCount === 8){
+        deleteBtn.style.display = 'none';
+        clickCount = 0;
+    }
+});
+
+function showDeleteForm(){
+    const form = document.getElementById('deleteForm');
+    if(form) form.style.display = 'block';
+}
+
+function addMedia(){
+    const fileInput=document.getElementById('mediaInput');
+    const desc=document.getElementById('mediaDesc').value;
+    const code=document.getElementById('mediaCode').value.trim();
+    const file=fileInput.files[0];
+    if(!file||!code) return alert('Выберите файл и укажите код!');
+
+    // Проверка на длительность видео до 60 секунд
+    if(file.type.startsWith('video/')){
+        const url = URL.createObjectURL(file);
+        const tempVideo = document.createElement('video');
+        tempVideo.src = url;
+        tempVideo.onloadedmetadata = function() {
+            if(tempVideo.duration > 60){
+                alert('Видео больше 1 минуты!');
+                URL.revokeObjectURL(url);
+                return;
+            } else {
+                readAndAdd(file, code, desc);
+            }
+        }
+    } else {
+        readAndAdd(file, code, desc);
+    }
+}
+
+function readAndAdd(file, code, desc){
+    const reader=new FileReader();
+    reader.onload=function(e){
+        const gallery=document.getElementById('homeGallery');
+        const card=document.createElement('div');
+        card.className='card';
+        card.dataset.code=code;
+
+        let media;
+        if(file.type.startsWith('video/')){
+            media=document.createElement('video');
+            media.src=e.target.result;
+            media.controls=true;
+        } else {
+            media=document.createElement('img');
+            media.src=e.target.result;
+        }
+
+        const codeLabel=document.createElement('div');
+        codeLabel.className='codeLabel';
+        codeLabel.innerText=code;
+
+        const info=document.createElement('div');
+        info.className='info';
+        info.innerText=desc;
+
+        card.appendChild(media);
+        card.appendChild(codeLabel);
+        card.appendChild(info);
+        gallery.appendChild(card);
+
+        setTimeout(()=>card.classList.add('show'),50);
+        saveMedia(code,e.target.result,desc,file.type);
+
+        document.getElementById('mediaInput').value='';
+        document.getElementById('mediaDesc').value='';
+        document.getElementById('mediaCode').value='';
+    }
+    reader.readAsDataURL(file);
+}
+
+function saveMedia(code,src,desc,type){
+    let items=JSON.parse(localStorage.getItem('timaMedia'))||[];
+    items.push({code,src,desc,type});
+    localStorage.setItem('timaMedia',JSON.stringify(items));
+}
+
+function loadMedia(){
+    const items=JSON.parse(localStorage.getItem('timaMedia'))||[];
+    const gallery=document.getElementById('homeGallery');
+    items.forEach(item=>{
+        const card=document.createElement('div');
+        card.className='card';
+        card.dataset.code=item.code;
+
+        let media;
+        if(item.type.startsWith('video/')){
+            media=document.createElement('video');
+            media.src=item.src;
+            media.controls=true;
+        } else {
+            media=document.createElement('img');
+            media.src=item.src;
+        }
+
+        const codeLabel=document.createElement('div');
+        codeLabel.className='codeLabel';
+        codeLabel.innerText=item.code;
+
+        const info=document.createElement('div');
+        info.className='info';
+        info.innerText=item.desc;
+
+        card.appendChild(media);
+        card.appendChild(codeLabel);
+        card.appendChild(info);
+        gallery.appendChild(card);
+
+        setTimeout(()=>card.classList.add('show'),50);
+    });
+}
+
+function deleteMedia(){
+    const code=document.getElementById('deleteCode').value.trim();
+    if(!code) return;
+    let items=JSON.parse(localStorage.getItem('timaMedia'))||[];
+    items=items.filter(i=>i.code!==code);
+    localStorage.setItem('timaMedia',JSON.stringify(items));
+
+    const gallery=document.getElementById('homeGallery');
+    gallery.querySelectorAll('.card').forEach(c=>{ if(c.dataset.code===code) c.remove(); });
+
+    document.getElementById('deleteCode').value='';
+    document.getElementById('deleteForm').style.display='none';
+}
+
+window.onload=loadMedia;
+</script>
+
+</body>
+</html>
